@@ -1,0 +1,45 @@
+{% if view.learning %}
+<section class="cs-card cs-learning-analysis" id="cs-learning-evidence">
+  <h2>{% if scope.kind == 'class' %}教学题目与班级复习{% else %}个人学习反馈与复习安排{% endif %}</h2>
+  {% if view.learning.teacher %}
+  <form method="get" action="{{ queryUrl }}" class="cs-learning-options">
+    {% for key, value in view.query %}{% if key != 'taskPids' and key != 'syllabusId' and key != 'compare' and key != 'rankTopic' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+    <label class="cs-field">课程大纲<select name="syllabusId"><option value="">使用题目已有标签</option>{% for item in view.learning.syllabuses %}<option value="{{ item.id }}" {% if item.id == view.query.syllabusId %}selected{% endif %}>{{ item.title }}</option>{% endfor %}</select></label>
+    <label class="cs-field">本次分析题目集<input name="taskPids" value="{{ view.query.taskPids }}" maxlength="3000" placeholder="题目数字 ID，逗号分隔；最多 200 题"><small>留空时采用所选大纲明确关联的题目。只用于本次分析，不会布置新作业。</small></label>
+    <label><input type="checkbox" name="compare" value="1" {% if view.query.compare == '1' %}checked{% endif %}>对比上一段同长度时间</label>
+    <button type="submit" class="rounded primary button">更新学习分析</button>
+  </form>
+  {% endif %}
+  <p class="cs-help">{% if view.learning.taskMode %}共同题目集 {{ view.learning.taskCount }} 题；任务完成比例＝本期通过题数 ÷ 分析题目数。{% else %}尚未指定共同题目集，以下只描述实际练习，不计算任务完成比例或排名。{% endif %}知识点依据：{{ view.learning.mappingSource }}{% if view.learning.syllabusTitle %} · {{ view.learning.syllabusTitle }}{% endif %}。完成情况用于复习参考，不代表长期掌握程度。</p>
+  {% if view.learning.comparison %}<p class="cs-help">对比时段：{{ view.learning.comparison.label }}，采用当前班级名单。{% if view.learning.comparison.partial %}本期截至今日，今日尚未结束；上期为相同天数的完整自然日，变化仅供参考。{% endif %}仅比较提交、通过题数和活跃日，不据此判断能力变化。</p>{% elif view.learning.comparisonUnavailable %}<p class="cs-help">此范围尚未开始或没有受支持的上期时段，暂不生成对比。</p>{% endif %}
+  {% if view.learning.taskMode %}<div class="cs-stats-metrics"><div class="cs-stat"><span>共同题目数</span><strong>{{ view.learning.taskCount }}</strong></div><div class="cs-stat"><span>本期通过 / 应完成题次</span><strong>{{ view.learning.solvedPairs }} / {{ view.learning.expectedPairs }}</strong></div><div class="cs-stat"><span>任务完成比例</span><strong>{% if view.learning.expectedPairs %}{{ view.learning.completionRate }}%{% else %}暂无分母{% endif %}</strong></div></div>{% endif %}
+  {% if scope.kind == 'class' %}
+  {% if view.learning.topicRanking %}<details class="cs-topic-ranking"><summary>知识点完成排行（教师可见）</summary>
+    <form method="get" action="{{ queryUrl }}" class="cs-actions" style="align-items:end;margin:12px 0">{% for key, value in view.query %}{% if key != 'rankTopic' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}<input type="hidden" name="studentQ" value="{{ view.classroom.query }}"><input type="hidden" name="studentFilter" value="{{ view.classroom.filter }}"><input type="hidden" name="studentSort" value="{{ view.classroom.sort }}"><label class="cs-field">排行知识点<select name="rankTopic">{% for topic in view.learning.topics %}<option value="{{ topic.name }}" {% if topic.name == view.learning.topicRanking.topic %}selected{% endif %}>{{ topic.name }}</option>{% endfor %}</select></label><button type="submit" class="rounded button">查看知识点排行</button></form>
+    <p class="cs-help">名次按全班在同一知识点共同题目集的通过题数计算，并列同名次。当前筛选匹配 {{ view.learning.topicRanking.total }} 人，最多展示前 50 人；筛选不会重新计算全班名次。此处为题目完成排行。</p>
+    <div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>全班名次</th><th>学员</th><th>{{ view.learning.topicRanking.topic }} · 本期通过 / 共同题目</th><th>完成比例</th></tr></thead><tbody>{% for row in view.learning.topicRanking.rows %}<tr><td>{{ row.rank }}</td><td><a href="{{ row.url }}#cs-learning-evidence">{{ row.name }}</a></td><td>{{ row.solved }} / {{ row.expected }}</td><td>{{ row.completionRate }}%</td></tr>{% endfor %}</tbody></table></div>
+    <p class="cs-help">班级知识点完成参考（较低比例在前）：{% for topic in view.learning.topicCompletion.slice(0,12) %}{{ topic.name }} {{ topic.solvedPairs }}/{{ topic.expectedPairs }}{% if topic.expectedPairs %}（{{ topic.completionRate }}%）{% endif %}{% if not loop.last %}；{% endif %}{% endfor %}。各列题目可能重叠，不相加为总数。</p>
+  </details>{% endif %}
+  <details open class="cs-learning-matrix"><summary>学员 × 知识点（与上方筛选、分页一致）</summary>
+    <p class="cs-help">{% if view.learning.taskMode %}每格为本期通过 / 该知识点共同题目数；所有学员使用相同分母。排名仅按同一题目集的通过题数，并列同名次。{% else %}每格为本期通过 / 已尝试题数；未尝试不表示不会。{% endif %}同题可属于多个知识点，列间不能相加。最多展示前 12 个知识点，可进入个人明细查看。</p>
+    <div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>学员</th>{% if view.learning.taskMode %}<th>任务完成</th><th>未尝试 / 未通过</th><th>同题集排名</th>{% endif %}{% for topic in view.learning.topics.slice(0, 12) %}<th>{{ topic.name }}</th>{% endfor %}{% if view.learning.comparison %}<th>较上期变化</th>{% endif %}<th>反馈与复习</th></tr></thead><tbody>
+    {% for row in view.learning.rows %}<tr><td><a href="{{ row.url }}#cs-learning-evidence">{{ row.name }}</a></td>{% if view.learning.taskMode %}<td>{{ row.task.solved }} / {{ row.task.expected }} · {{ row.task.completionRate }}%</td><td>{{ row.task.unattempted }} / {{ row.task.unfinished }}</td><td>{{ row.rank or '—' }}</td>{% endif %}{% for topic in row.topics.slice(0, 12) %}<td>{{ topic.solved }} / {% if view.learning.taskMode %}{{ topic.expected }}{% else %}{{ topic.attempted }}{% endif %}</td>{% endfor %}{% if view.learning.comparison %}<td>{% if row.growth.hasBaseline %}提交 {{ row.growth.submissionsDelta }}<br>通过 {{ row.growth.solvedDelta }}<br>活跃日 {{ row.growth.activeDaysDelta }}{% else %}上期无记录<br>不足以比较进步{% endif %}</td>{% endif %}<td><a href="{{ row.url }}#cs-learning-evidence">查看题目与复习安排</a></td></tr>{% else %}<tr><td>当前筛选暂无学员。</td></tr>{% endfor %}
+    </tbody></table></div>
+  </details>
+  <h3 style="margin-top:18px">班级后续教学建议</h3>{% for text in view.learning.review %}<p>{{ text }}</p>{% endfor %}
+  {% else %}
+    {% for row in view.learning.rows %}
+    <p class="cs-learning-feedback">{{ row.feedback }}</p>
+    {% if row.task %}<p>本期完成 {{ row.task.solved }} / {{ row.task.expected }} 题；未尝试 {{ row.task.unattempted }} 题，已尝试未通过 {{ row.task.unfinished }} 题。</p>{% endif %}
+    {% if view.learning.comparison %}<p>{% if row.growth.hasBaseline %}较上期：提交次数变化 {{ row.growth.submissionsDelta }}，通过题数变化 {{ row.growth.solvedDelta }}，活跃日变化 {{ row.growth.activeDaysDelta }}。{% else %}上期没有提交记录，暂不足以评价进步。{% endif %}</p>{% endif %}
+    <div class="cs-topic-list">{% for topic in row.topics %}<span class="cs-badge">{{ topic.name }}：通过 {{ topic.solved }} / {% if view.learning.taskMode %}共同题目 {{ topic.expected }}{% else %}尝试 {{ topic.attempted }}{% endif %}</span>{% endfor %}</div>
+    <div class="cs-review-plan">{% for step in row.review %}<article><span class="cs-help">{{ {'retry':'优先复盘','start':'开始练习','retest':'间隔复测','confirm':'确认安排'}[step.stage] }}</span><h3>{{ step.title }}</h3><p>{{ step.text }}</p><ul>{% for problem in step.problems %}<li><a href="{{ problem.url }}" target="_blank" rel="noopener noreferrer">{{ problem.title }}</a></li>{% endfor %}</ul></article>{% endfor %}</div>
+    {% endfor %}
+    {% if view.learning.sessions.length %}<h3 style="margin-top:18px">复用已有课堂反馈</h3><p class="cs-help">可在原有课堂明细中结合教师观察、代码证据和巩固题推荐完善反馈，不会自动生成新的 AI 报告。</p><ul>{% for item in view.learning.sessions %}<li><a href="{{ item.url }}">{{ item.title }} · 查看点评与反馈卡</a></li>{% endfor %}</ul>{% endif %}
+  {% endif %}
+  <p class="cs-help">建议由实际题目和当前时间段的记录生成。未提交时先确认学习安排；错因、课堂态度和代码习惯仍需原始提交或教师观察支持。</p>
+</section>
+<style>.cs-learning-options{display:grid;grid-template-columns:minmax(180px,1fr) minmax(260px,2fr);gap:14px;margin:16px 0;align-items:end}.cs-learning-options input:not([type=checkbox]),.cs-learning-options select{max-width:100%;box-sizing:border-box}.cs-learning-matrix{margin-top:16px}.cs-learning-matrix summary{font-weight:600;cursor:pointer}.cs-topic-ranking .cs-table-wrap,.cs-learning-matrix .cs-table-wrap{max-height:620px;overflow:auto}.cs-topic-ranking th,.cs-learning-matrix th{position:sticky;top:0;background:#f6f9fd;z-index:1}.cs-learning-feedback{line-height:1.9}.cs-review-plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:16px}.cs-review-plan article{border:1px solid #dce6f2;border-radius:12px;padding:16px;background:#f8fbff}.cs-review-plan p{line-height:1.8}.cs-review-plan ul{padding-left:20px}@media(max-width:680px){.cs-learning-options{grid-template-columns:minmax(0,1fr)}.cs-review-plan{grid-template-columns:minmax(0,1fr)}}</style>
+{% endif %}
+
+<script>(()=>{const panel=document.querySelector('.cs-learning-options');if(!panel)return;panel.querySelector('[name="syllabusId"]').addEventListener('change',()=>{panel.querySelector('[name="taskPids"]').value='';});})();</script>

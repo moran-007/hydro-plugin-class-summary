@@ -1,0 +1,19 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "class_summary_styles.html" %}
+<div class="section cs-page">
+  <div class="cs-head"><div><h1>{% if profile.version %}编辑总结模板{% else %}新建总结模板{% endif %}</h1><p class="cs-help">当前版本 v{{ profile.version }}；保存后创建可追溯的新版本。</p></div><a class="rounded button" href="{{ profilesUrl }}">返回模板</a></div>
+  <form method="post" action="{{ saveUrl }}"><div class="cs-card"><div class="cs-grid">
+    <label class="cs-field"><span>模板名称</span><input name="name" value="{{ profile.name }}" required></label>
+    <label class="cs-field"><span>模板级别</span>{% if profile.version %}<input type="hidden" name="scope" value="{{ profile.scope }}"><input value="{% if profile.scope == 'institution' %}机构模板{% else %}教师模板{% endif %}" disabled><small class="cs-muted">模板创建后不可切换级别。</small>{% else %}<select name="scope"><option value="teacher">教师模板</option>{% if canCreateInstitution %}<option value="institution">机构模板</option>{% endif %}</select>{% endif %}</label>
+    <label class="cs-field"><span>面向对象</span><select name="audience"><option value="parent" {% if profile.audience == 'parent' %}selected{% endif %}>家长</option><option value="teacher" {% if profile.audience == 'teacher' %}selected{% endif %}>教师内部</option><option value="student" {% if profile.audience == 'student' %}selected{% endif %}>学生</option></select></label>
+    <label class="cs-field"><span>机构基础模板</span><select name="baseProfileId"><option value="">不叠加机构模板</option>{% for base in institutionProfiles %}<option value="{{ base.profileId }}" {% if profile.baseProfileId == base.profileId %}selected{% endif %}>{{ base.name }}（v{{ base.version }}）</option>{% endfor %}</select><small class="cs-muted">教师模板保存时会锁定机构模板版本。</small></label>
+    <label class="cs-field"><span>建议最少字数（软性）</span><input type="number" name="minLength" min="50" max="3000" value="{{ profile.minLength }}"></label>
+    <label class="cs-field"><span>建议最多字数（软性）</span><input type="number" name="maxLength" min="50" max="5000" value="{{ profile.maxLength }}"><small class="cs-muted">只写入提示要求，不会按字符强制截断报告。</small></label>
+  </div><div style="margin-top:16px"><strong>写作风格</strong><div class="cs-choice-line" style="margin-top:8px">{% for tone in toneOptions %}<label><input type="checkbox" name="tone" value="{{ tone.value }}" {% if tone.value in profile.tone %}checked{% endif %}><span>{{ tone.label }}</span></label>{% endfor %}</div></div>
+  <div style="margin-top:16px"><strong>报告结构</strong><div class="cs-checks" style="margin-top:8px">{% for section in sectionOptions %}<label><input type="checkbox" name="sections" value="{{ section.value }}" {% if section.value in profile.sections %}checked{% endif %}> {{ section.label }}</label>{% endfor %}</div></div>
+  <label class="cs-field" style="margin-top:16px"><span>避免出现的中文词语（逗号分隔）</span><input name="avoidTerms" value="{{ profile.avoidTerms | join('，') }}" placeholder="例如：AI分析认为，绝对"></label>
+  <label class="cs-field" style="margin-top:16px"><span>自定义写作要求</span><textarea name="instructions" rows="6" placeholder="例如：先写优点，再写不足，最后给建议；不要使用列表。">{{ profile.instructions }}</textarea><small class="cs-muted">此处只影响写作，不可覆盖系统事实与安全规则。</small></label>
+  <div class="cs-actions" style="margin-top:18px"><span class="cs-help">优先级：系统规则 → 机构模板 → 教师模板 → 本次附加要求。</span><button class="rounded primary button" type="submit">保存为新版本</button></div></div></form>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% if view.share %}
+<details class="cs-card cs-class-share" style="margin-top:20px">
+  <summary style="cursor:pointer;font-weight:700;font-size:18px">班级学习报告 · 预览与手动分享</summary>
+  <p class="cs-help">复用现有反馈卡的本地导出功能。先核对预览，再手动复制文字或下载文件；本页不会发送站内消息或群消息。</p>
+  {% if view.share.canIdentify %}
+  <form method="get" class="cs-actions" style="align-items:end;margin:14px 0">
+    {% for key, value in view.query %}{% if key != 'shareIdentified' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+    <label class="cs-field">分享内容<select name="shareIdentified"><option value="0" {% if not view.share.identified %}selected{% endif %}>匿名班级统计（默认）</option><option value="1" {% if view.share.identified %}selected{% endif %}>包含学员姓名与做题数据</option></select></label>
+    <button type="submit" class="rounded button">更新分享预览</button>
+  </form>
+  {% endif %}
+  {% if view.share.identified %}<p class="cs-help" style="color:#a34e14">当前具名报告包含学员姓名和做题数据。请教师确认分享对象；个人备注、UID 和排名不会进入报告。</p>{% else %}<p class="cs-help">当前为匿名班级报告，不包含学员姓名和个人明细。具名分享由管理员控制。</p>{% endif %}
+  <label class="cs-field">文字预览（可编辑后复制）<textarea id="cs-class-share-text" rows="9" maxlength="20000">{{ view.share.text }}</textarea></label>
+  <p class="cs-help">文字编辑只影响本次复制；图片和 PDF 始终使用下方原始统计预览。</p>
+  <div class="cs-actions" style="margin:14px 0;flex-wrap:wrap"><button id="cs-class-share-copy" type="button" class="rounded button">复制报告文字</button><a id="cs-class-share-svg" class="rounded button" href="#" role="button">下载 SVG</a><a id="cs-export-png" class="rounded button" href="#" role="button">下载 PNG</a><a id="cs-export-pdf" class="rounded button" href="#" role="button">下载 PDF</a></div>
+  <p id="cs-class-share-status" class="cs-help" role="status"></p><p id="cs-export-status" class="cs-help" role="status">下载在浏览器本地完成，不调用 AI。</p>
+  <div id="cs-feedback-svg" class="cs-class-share-preview" data-file-name="班级学习概览" data-pdf-title="班级学习报告">{{ view.share.svg | safe }}</div>
+</details>
+<style>.cs-class-share textarea{width:100%;box-sizing:border-box}.cs-class-share-preview{max-width:850px;margin:16px auto;border:1px solid #e3ebf5;border-radius:12px;overflow:hidden}.cs-class-share-preview svg{display:block;width:100%;height:auto}.cs-class-share [aria-disabled="true"]{pointer-events:none;opacity:.6}.cs-class-share .cs-actions{display:flex;gap:10px;flex-wrap:wrap}</style>
+{% include "class_summary_card_export.html" %}
+<script>
+(() => {
+  const copy = document.getElementById('cs-class-share-copy');
+  const field = document.getElementById('cs-class-share-text');
+  const status = document.getElementById('cs-class-share-status');
+  copy.addEventListener('click', async () => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(field.value);
+      else { field.focus(); field.select(); if (!document.execCommand('copy')) throw new Error('请选中文字手动复制'); }
+      status.textContent = '报告文字已复制，请核对后手动分享。';
+    } catch (_) { field.focus(); field.select(); status.textContent = '自动复制未完成，请复制已选中的文字。'; }
+  });
+  document.getElementById('cs-class-share-svg').addEventListener('click', (event) => {
+    event.preventDefault();
+    const svg = document.querySelector('#cs-feedback-svg svg');
+    if (!svg) { status.textContent = '当前预览不可用，请更新页面后重试。'; return; }
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], {type:'image/svg+xml;charset=utf-8'}));
+    const link = document.createElement('a'); link.href = url; link.download = '班级学习概览.svg';
+    document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+    status.textContent = 'SVG 已生成并开始下载，请核对后手动分享。';
+  });
+})();
+</script>
+{% endif %}

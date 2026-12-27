@@ -1,0 +1,41 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "class_summary_styles.html" %}
+<div class="section cs-page">
+  <div class="cs-head"><div><h1>总结生成任务队列</h1><p class="cs-help">集中查看等待、生成、完成、失败和拦截情况。任务完成后，报告会保留在对应学员的课堂详情中。</p></div><a class="rounded button" href="{{ sessionsUrl }}">返回课堂列表</a></div>
+  <div id="class-summary-queue-state" data-active="{% if hasActive %}1{% else %}0{% endif %}" aria-live="polite">
+    <div class="cs-card">{% if batches.length %}<div class="cs-table-wrap"><table class="cs-table">
+      <thead><tr><th>课堂</th><th>创建时间</th><th>状态</th><th>进度</th><th>失败</th><th>拦截</th><th>最后更新</th><th></th></tr></thead>
+      <tbody>{% for item in batches %}<tr>
+        <td>{% if item.sessionUrl %}<a href="{{ item.sessionUrl }}">{{ item.sessionTitle }}</a>{% else %}{{ item.sessionTitle }}{% endif %}<div class="cs-help">模板 v{{ item.profileVersion }} · {% if item.generationMode == 'local' %}本地{% else %}AI{% endif %}</div></td>
+        <td>{{ item.createdAtText }}</td><td><span class="cs-badge {% if item.status == 'completed' %}cs-badge--ok{% elif item.status == 'partial' %}cs-badge--warn{% endif %}">{{ item.statusText }}</span></td>
+        <td>{{ item.progressText }}</td><td>{{ item.failed }}</td><td>{{ item.skipped }}</td><td>{{ item.updatedAtText }}</td>
+        <td><a class="rounded button small" href="{{ item.detailUrl }}">查看结果</a></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>{% else %}<div class="cs-empty">尚无生成任务。</div>{% endif %}</div>
+    {% if hasActive %}<p class="cs-help" data-poll-message>有任务正在执行，本列表会局部自动更新。</p>{% endif %}
+  </div>
+</div>
+{% if hasActive %}<script>
+(() => {
+  async function refreshQueue() {
+    const current = document.getElementById('class-summary-queue-state');
+    if (!current || current.dataset.active !== '1') return;
+    try {
+      const response = await fetch(window.location.href, { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const documentCopy = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const next = documentCopy.getElementById('class-summary-queue-state');
+      if (!next) throw new Error('未找到队列状态');
+      current.replaceWith(next);
+      if (next.dataset.active === '1') window.setTimeout(refreshQueue, 3000);
+    } catch (_error) {
+      const message = current.querySelector('[data-poll-message]');
+      if (message) message.textContent = '暂时无法刷新队列，将自动重试；后台任务不受影响。';
+      window.setTimeout(refreshQueue, 5000);
+    }
+  }
+  window.setTimeout(refreshQueue, 3000);
+})();
+</script>{% endif %}
+{% endblock %}

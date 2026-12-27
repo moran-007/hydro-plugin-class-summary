@@ -1,0 +1,70 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "class_summary_styles.html" %}
+<div class="section cs-page">
+  <div class="cs-head"><div><h1>外部数据读取进度</h1><p class="cs-help">后台低频读取，仅登录请求使用 POST，其余为只读查询。不会自动调用 AI。</p></div><a class="rounded button" href="{{ settingsUrl }}">返回外部配置</a></div>
+  <div id="cs-external-import-state" data-settled="{% if settled %}1{% else %}0{% endif %}" aria-live="polite">
+    <div class="cs-card"><h2>{{ job.state }}</h2><p class="cs-help">阶段：{{ job.kindLabel }} · 身份显示：{{ job.identityLabel }} · 代码范围：{{ job.recentEvidenceLabel }} · 本站课程大纲：{{ job.syllabusTitle or '未关联' }}</p><p class="{% if failed %}cs-alert{% else %}cs-help{% endif %}">{{ job.message }}</p>
+      {% if sessionUrl %}<p>已读取 {{ job.recordCount }} 条记录，选取 {{ job.studentCount }} 名学员（时段内共有 {{ job.candidateCount }} 名候选）。</p><a class="rounded primary button" href="{{ sessionUrl }}">预览测试课堂与生成总结</a>{% endif %}
+      {% if not settled %}<p class="cs-help" data-poll-message>可以离开此页，稍后从“外部数据测试”重新查看；页面只更新进度区域。</p>{% endif %}
+    </div>
+    {% if discovery %}<div class="cs-card" data-external-picker>
+      <div class="cs-head"><div><h2>选择需要读取代码的学员</h2><p class="cs-help">固定时段：{{ discovery.rangeLabel }} · {{ discovery.recordCount }} 次提交 · {{ discovery.candidates.length }} 名学员。此处不限制勾选人数；只有提交后才读取所选学员的记录详情、源码和题目信息。</p></div><strong data-selected-count>已选 0 人</strong></div>
+      <div class="cs-actions" style="margin:10px 0 14px"><button class="rounded button" type="button" data-select-all>全选</button><button class="rounded button" type="button" data-select-none>清空</button></div>
+      <form method="post" action="{{ settingsUrl }}">
+        <input type="hidden" name="externalAction" value="collectSelected">
+        <input type="hidden" name="discoveryId" value="{{ discovery.id }}">
+        <input type="hidden" name="selectedUids" value="" data-selected-input>
+        <div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>选择</th><th>学员名称</th><th>时段提交</th><th>涉及题目</th><th>最近提交</th></tr></thead><tbody>
+          {% for item in discovery.candidates %}<tr><td><input type="checkbox" value="{{ item.uid }}" data-student-check></td><td><strong>{{ item.name }}</strong><div class="cs-help">外站 UID {{ item.uid }}</div></td><td>{{ item.submissionCount }} 次</td><td>{{ item.problemCount }} 道</td><td>{{ item.lastSubmittedAt }}</td></tr>{% endfor %}
+        </tbody></table></div>
+        <p class="cs-help" style="margin-top:12px">提交时会重新核对固定时段与所选名单；没有被选择的学员不会读取源码，也不会进入测试课堂。</p>
+        <button class="rounded primary button" type="submit" data-collect-selected disabled>读取所选学员数据并创建测试课堂</button>
+      </form>
+    </div>{% endif %}
+  </div>
+</div>
+<script>
+(() => {
+  function picker() { return document.querySelector('[data-external-picker]'); }
+  function update() {
+    const root = picker(); if (!root) return;
+    const selected = [...root.querySelectorAll('[data-student-check]:checked')];
+    const input = root.querySelector('[data-selected-input]'); if (input) input.value = selected.map((item) => item.value).join(',');
+    const count = selected.length;
+    const label = root.querySelector('[data-selected-count]'); if (label) label.textContent = `已选 ${count} 人`;
+    const submit = root.querySelector('[data-collect-selected]'); if (submit) submit.disabled = count === 0;
+  }
+  document.addEventListener('click', (event) => {
+    const target = event.target; if (!(target instanceof Element)) return;
+    if (!target.matches('[data-select-all],[data-select-none]')) return;
+    const root = picker(); if (!root) return;
+    const checked = target.matches('[data-select-all]');
+    root.querySelectorAll('[data-student-check]').forEach((item) => { item.checked = checked; }); update();
+  });
+  document.addEventListener('change', (event) => { if (event.target instanceof Element && event.target.matches('[data-student-check]')) update(); });
+  update();
+})();
+</script>
+{% if not settled %}<script>
+(() => {
+  async function poll() {
+    const current = document.getElementById('cs-external-import-state');
+    if (!current || current.dataset.settled === '1') return;
+    try {
+      const response = await fetch(window.location.href, { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) throw new Error('读取进度失败');
+      const next = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById('cs-external-import-state');
+      if (!next) throw new Error('进度内容不存在');
+      current.replaceWith(next);
+      if (next.dataset.settled !== '1') setTimeout(poll, 2500);
+    } catch (_error) {
+      const message = current.querySelector('[data-poll-message]');
+      if (message) message.textContent = '暂时无法刷新进度，将自动重试；后台任务仍在执行。';
+      setTimeout(poll, 5000);
+    }
+  }
+  setTimeout(poll, 2500);
+})();
+</script>{% endif %}
+{% endblock %}

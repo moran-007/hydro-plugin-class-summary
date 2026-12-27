@@ -1,0 +1,79 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "class_summary_styles.html" %}
+<style>.cs-create-card{padding:0;overflow:hidden}.cs-create-section{padding:20px 22px}.cs-create-section+.cs-create-section,.cs-create-more{border-top:1px solid #e1e9f3}.cs-create-section-head{margin-bottom:16px}.cs-create-section-head h2{font-size:20px;margin:0 0 4px;color:#173761}.cs-create-section-head p{margin:0}.cs-create-activity-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}.cs-create-more{padding:0 22px}.cs-create-more>summary{cursor:pointer;padding:17px 0;font-weight:600;color:#285b98}.cs-create-more-body{padding:0 0 20px}.cs-source-options{display:flex;gap:9px 20px;flex-wrap:wrap}.cs-source-options label{display:inline-flex;align-items:center;gap:6px}.cs-source-options label[hidden],.cs-mode-field[hidden]{display:none!important}.cs-create-submit{align-items:center}.cs-create-submit .cs-help{margin:0;max-width:760px}@media(max-width:600px){.cs-create-section{padding:18px 16px}.cs-create-more{padding:0 16px}.cs-create-activity-search{grid-template-columns:minmax(0,1fr)}.cs-create-submit{align-items:stretch}.cs-create-submit button{width:100%}}</style>
+<div class="section cs-page">
+  <div class="cs-head"><div><h1>新建学习总结</h1><p class="cs-help">选择课堂、作业、比赛或训练方式，先核对事实，再生成对应总结。</p></div><a class="rounded button" href="{{ listUrl }}">返回列表</a></div>
+  <form method="get" action="{{ previewUrl }}">
+    <div class="cs-card cs-create-card">
+      <section class="cs-create-section"><div class="cs-create-section-head"><h2>1. 选择总结范围</h2><p class="cs-help">课堂按时间与来源汇总；作业、比赛和训练还需选择具体活动。</p></div>
+      <div class="cs-grid">
+        <label class="cs-field"><span>总结方式</span><select name="summaryKind" id="cs-summary-kind"><option value="classroom" {% if fields.summaryKind == 'classroom' %}selected{% endif %}>课堂总结</option><option value="homework" {% if fields.summaryKind == 'homework' %}selected{% endif %}>作业总结</option><option value="contest" {% if fields.summaryKind == 'contest' %}selected{% endif %}>比赛 / 考试总结</option><option value="training" {% if fields.summaryKind == 'training' %}selected{% endif %}>训练总结</option></select><small>先选方式，再选具体活动，自动使用相应总结模板。</small></label>
+        <div class="cs-field" id="cs-activity-picker" {% if fields.summaryKind == 'classroom' %}hidden{% endif %}><span>选择具体内容</span><select name="activityId" id="cs-activity-select"><option value="">请选择活动名称</option>{% for activity in activityChoices %}<option value="{{ activity.id }}" data-start="{{ activity.beginAtInput }}" data-end="{{ activity.endAtInput }}" {% if fields.activityId == activity.id %}selected{% endif %}>{{ activity.title }}</option>{% endfor %}</select><div class="cs-create-activity-search"><input id="cs-activity-search" placeholder="按名称搜索" maxlength="80"><button id="cs-activity-search-button" type="button" class="rounded button small">搜索</button></div><small id="cs-activity-status">选择后带入名称和活动时间，仍可调整查询时段。</small></div>
+        <label class="cs-field"><span>总结名称</span><input name="title" value="{{ fields.title }}" placeholder="例如：9 月 2 日 C++ 提高班"></label>
+        <label class="cs-field"><span>班级</span><input name="className" value="{{ fields.className }}" placeholder="例如：C++ 提高 1 班"></label>
+        <label class="cs-field"><span>关联已有班级（可选）</span><select name="classroomId"><option value="">不关联班级</option>{% for classroom in classrooms %}<option value="{{ classroom.id }}" {% if fields.classroomId == classroom.id %}selected{% endif %}>{{ classroom.name }}</option>{% endfor %}</select><small>关联后带入本班默认课程大纲与模板，仅显示本班有提交记录的学员；生成前仍可改选大纲。</small></label>
+      </div></section>
+      <section class="cs-create-section"><div class="cs-create-section-head"><h2>2. 时间与教师</h2><p class="cs-help">非课堂活动会自动带入活动时间，仍可按实际总结范围调整。</p></div><div class="cs-grid">
+        <label class="cs-field"><span>开始时间</span><input type="datetime-local" name="startAt" value="{{ fields.startAt }}" required></label>
+        <label class="cs-field"><span>结束时间</span><input type="datetime-local" name="endAt" value="{{ fields.endAt }}" required></label>
+        <label class="cs-field"><span>授课教师</span><input name="teacherName" value="{{ fields.teacherName }}"></label>
+      </div></section>
+      <section class="cs-create-section"><div class="cs-create-section-head"><h2>3. 数据来源</h2><p class="cs-help" id="cs-source-hint">课堂总结可按需取消不想包含的活动类型。</p></div><div class="cs-source-options">
+        <label data-source="problem"><input type="checkbox" name="source_problem" {% if sourceFilters.problem %}checked{% endif %}> 普通题库</label>
+        <label data-source="training"><input type="checkbox" name="source_training" {% if sourceFilters.training %}checked{% endif %}> 训练</label>
+        <label data-source="homework"><input type="checkbox" name="source_homework" {% if sourceFilters.homework %}checked{% endif %}> 作业</label>
+        <label data-source="exam"><input type="checkbox" name="source_exam" {% if sourceFilters.exam %}checked{% endif %}> 考试</label>
+        <label data-source="contest"><input type="checkbox" name="source_contest" {% if sourceFilters.contest %}checked{% endif %}> 比赛</label>
+        <label data-source="remediation"><input type="checkbox" name="source_remediation" {% if sourceFilters.remediation %}checked{% endif %}> 赛后补题</label>
+      </div></section>
+      <details class="cs-create-more"><summary>更多选项（一般无需修改）</summary><div class="cs-create-more-body"><div class="cs-grid">
+        <label class="cs-field cs-mode-field" id="cs-training-pids-field"><span>课堂内显式标记训练题号</span><input name="trainingPids" value="{{ fields.trainingPids }}" placeholder="3001, 3002"><small class="cs-muted">仅用于课堂汇总识别；训练总结会直接使用所选训练的题目。</small></label>
+        <label class="cs-field cs-mode-field" id="cs-exam-contest-field"><span>强制按考试识别的比赛 ID</span><input name="examContestIds" value="{{ fields.examContestIds }}" placeholder="多个 ID 用逗号分隔"></label>
+        <label class="cs-field"><span>本次附加要求（仅本次生效）</span><textarea name="temporaryInstructions" rows="3" placeholder="例如：突出比赛中的时间管理问题。">{{ fields.temporaryInstructions }}</textarea></label>
+      </div></div></details>
+      <section class="cs-create-section"><div class="cs-actions cs-create-submit"><span class="cs-help">候选学员只来自最终时段与来源中确有提交记录的人；本页分析不会调用 AI。</span><button class="rounded primary button" type="submit">分析总结数据</button></div></section>
+    </div>
+    {% if preview %}
+      {% if preview.truncated %}<div class="cs-alert">记录数已超过插件上限，当前预览可能不完整。请缩短时间范围后再保存。</div>{% endif %}
+      <div class="cs-grid-3" style="margin-bottom:16px">
+        <div class="cs-stat"><span>提交记录</span><strong>{{ preview.recordCount }}</strong></div>
+        <div class="cs-stat"><span>候选学员</span><strong>{{ preview.candidateCount }}</strong></div>
+        <div class="cs-stat"><span>AI 调用</span><strong>0</strong></div>
+      </div>
+      <div class="cs-card">
+        <div class="cs-head"><div><h2>选择学员</h2><p class="cs-help">取消勾选即从本次总结删除；重新勾选即可添加回来。</p></div><label><input id="cs-select-all" type="checkbox" checked> 全选</label></div>
+        {% if candidates.length %}<div class="cs-table-wrap"><table class="cs-table">
+          <thead><tr><th>选择</th><th>学员</th><th>尝试</th><th>完成</th><th>提交</th><th>首次通过</th><th>错误</th><th>提交跨度</th></tr></thead>
+          <tbody>{% for item in candidates %}<tr>
+            <td><input class="cs-student-check" type="checkbox" name="selectedUids" value="{{ item.uid }}" checked></td>
+            <td><strong>{{ item.name }}</strong><div class="cs-help">UID {{ item.uid }}</div></td>
+            <td>{{ item.analysis.facts.attempted }}</td><td>{{ item.analysis.facts.solved }}</td><td>{{ item.analysis.facts.submissions }}</td>
+            <td>{{ item.analysis.facts.firstTryAccepted }}</td><td>答案 {{ item.analysis.facts.wa }} / 编译 {{ item.analysis.facts.ce }} / 超时 {{ item.analysis.facts.tle }}</td>
+            <td>{{ item.analysis.facts.submissionSpanMinutes }} 分钟</td>
+          </tr>{% endfor %}</tbody>
+        </table></div>
+        <div class="cs-actions" style="margin-top:16px"><span class="cs-help">保存时会重新查询并校验范围，防止篡改 UID。</span><button class="rounded primary button" type="submit" formmethod="post" formaction="{{ saveUrl }}">保存总结与分析快照</button></div>
+        {% else %}<div class="cs-empty">所选时段和来源内没有学员提交记录。</div>{% endif %}
+      </div>
+    {% endif %}
+  </form>
+</div>
+<script>
+  (() => {
+    const kind=document.getElementById('cs-summary-kind');
+    const choices=[...document.querySelectorAll('input[name^="source_"]')];
+    const picker=document.getElementById('cs-activity-picker'),activity=document.getElementById('cs-activity-select'),status=document.getElementById('cs-activity-status'),sourceHint=document.getElementById('cs-source-hint'),trainingField=document.getElementById('cs-training-pids-field'),examField=document.getElementById('cs-exam-contest-field');let sequence=0,previousKind=kind.value;
+    const classroomFields={title:document.querySelector('[name="title"]').value,start:document.querySelector('[name="startAt"]').value,end:document.querySelector('[name="endAt"]').value};
+    const apply=(reset)=>{const classroom=kind.value==='classroom';picker.hidden=classroom;activity.required=!classroom;trainingField.hidden=!classroom;examField.hidden=!classroom&&kind.value!=='contest';choices.forEach(c=>{const key=c.name.slice(7),allowed=classroom||(kind.value==='homework'?key==='homework':kind.value==='training'?key==='training':['contest','exam'].includes(key));c.disabled=!allowed;c.closest('label').hidden=!allowed;if(!allowed)c.checked=false;else if(reset)c.checked=true;});sourceHint.textContent=classroom?'可按需取消不想包含的活动类型。':'已按总结方式缩小来源；选择具体活动后，服务器还会校验类型、权限和题目范围。';status.textContent=kind.value==='training'?'按所选训练题目匹配普通提交，不能证明提交来自该训练入口；请确认时间范围。':'选择后带入名称和活动时间，仍可调整查询时段。';};
+    async function load(){const current=++sequence;activity.replaceChildren(new Option('正在读取活动…',''));activity.disabled=true;try{const response=await fetch('{{ activitiesUrl }}?kind='+encodeURIComponent(kind.value)+'&q='+encodeURIComponent(document.getElementById('cs-activity-search').value),{headers:{accept:'application/json'}});if(!response.ok)throw new Error('活动读取失败，请刷新后重试');const data=await response.json();if(current!==sequence)return;activity.replaceChildren(new Option(data.items.length?'请选择活动名称':'没有匹配的活动',''));for(const item of data.items){const option=new Option(item.title,item.id);option.dataset.start=item.beginAt;option.dataset.end=item.endAt;activity.append(option);}if(data.limited)status.textContent='仅显示最近 100 项，可输入名称缩小范围。';}catch(error){status.textContent=error.message;}finally{if(current===sequence)activity.disabled=false;}}
+    kind.addEventListener('change',()=>{if(previousKind==='classroom'){classroomFields.title=document.querySelector('[name="title"]').value;classroomFields.start=document.querySelector('[name="startAt"]').value;classroomFields.end=document.querySelector('[name="endAt"]').value;}apply(true);activity.value='';document.getElementById('cs-activity-search').value='';if(kind.value!=='classroom'){document.querySelector('[name="title"]').value='';load();}else{sequence++;document.querySelector('[name="title"]').value=classroomFields.title;document.querySelector('[name="startAt"]').value=classroomFields.start;document.querySelector('[name="endAt"]').value=classroomFields.end;}previousKind=kind.value;});apply(false);
+    document.getElementById('cs-activity-search-button').addEventListener('click',load);
+    document.getElementById('cs-activity-search').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();load();}});
+    activity.addEventListener('change',()=>{const option=activity.selectedOptions[0];if(!activity.value)return;document.querySelector('[name="title"]').value=option.textContent;if(option.dataset.start)document.querySelector('[name="startAt"]').value=option.dataset.start;if(option.dataset.end)document.querySelector('[name="endAt"]').value=option.dataset.end;});
+    const selectAll = document.getElementById('cs-select-all');
+    const students = [...document.querySelectorAll('.cs-student-check')];
+    if (selectAll) selectAll.addEventListener('change', () => students.forEach((item) => { item.checked = selectAll.checked; }));
+  })();
+</script>
+{% endblock %}

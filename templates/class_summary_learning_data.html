@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>学习数据</title>
+{% include "class_summary_styles.html" %}{% include "class_summary_statistics_styles.html" %}
+<style>body{margin:0;background:white;font-family:Arial,"Microsoft YaHei",sans-serif;color:#273f5c}*{box-sizing:border-box}button,input,select{font:inherit}.cs-statistics{padding:16px}.cs-statistics .cs-card{box-shadow:none;margin-bottom:12px}.cs-statistics .cs-stats-metrics{margin-top:16px}.cs-stats-presets select{max-width:150px}.cs-help{line-height:1.7}@media(min-width:650px){.cs-stats-visuals{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.cs-stats-chart{padding-left:18px;border-left:1px solid #edf0f5;border-top:0}}</style>
+</head><body data-learning-frame><main class="cs-page cs-statistics">
+<h2>我的做题记录</h2><p class="cs-help">{{ range.startDate }} ～ {{ display.endDate }} · {{ timezone }} · 当前域</p>
+<form method="get" action="{{ queryUrl }}" class="cs-stats-presets"><label>范围<select name="recentWindow">{% if not view.recentWindow %}<option value="" disabled selected>历史范围</option>{% endif %}{% for option in view.windows %}<option value="{{ option.value }}" {% if view.recentWindow == option.value %}selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label><label>统计<select name="granularity"><option value="auto">自动</option><option value="day">按日</option><option value="week">按周</option><option value="month">按月</option></select></label><button type="submit" class="rounded button">应用</button></form>
+<div class="cs-stats-metrics"><div class="cs-stat"><span>做过题目</span><strong>{{ totals.attempted }}</strong></div><div class="cs-stat"><span>通过题目</span><strong>{{ totals.solved }}</strong></div><div class="cs-stat"><span>提交次数</span><strong>{{ totals.submissions }}</strong></div><div class="cs-stat"><span>活跃天数</span><strong>{{ totals.activeDays }}</strong></div></div>
+{% include "class_summary_statistics_charts.html" %}
+<p class="cs-help">按当前域评测记录统计，周一为每周开始。范围内无记录为 0，未来日期不显示；各周期分别去重，题目数不能直接相加。</p>
+</main></body></html>

@@ -1,0 +1,59 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "class_summary_styles.html" %}
+<div class="section cs-page">
+  <div class="cs-head">
+    <div><h1>批量生成任务</h1><p class="cs-help">{{ session.title }} · 模板 v{{ batch.profileVersion }} · {{ batch.generationModeText }}</p></div>
+    <div class="cs-actions"><a class="rounded button" href="{{ queueUrl }}">全部任务队列</a><a class="rounded button" href="{{ sessionUrl }}">返回课堂</a></div>
+  </div>
+  <div id="class-summary-batch-state" data-settled="{% if settled %}1{% else %}0{% endif %}" aria-live="polite">
+    <div class="cs-grid-3" style="margin-bottom:16px">
+      <div class="cs-stat"><span>已完成</span><strong>{{ batch.completed }}</strong></div>
+      <div class="cs-stat"><span>处理中 / 等待</span><strong>{{ batch.processing }} / {{ batch.waiting }}</strong></div>
+      <div class="cs-stat"><span>失败 / 已拦截</span><strong>{{ batch.failed }} / {{ (batch.duplicateSkipped or 0) + (batch.cooldownSkipped or 0) }}</strong></div>
+    </div>
+    <div class="cs-card">
+      <div class="cs-row"><strong>状态：{{ batch.statusText }}</strong><span>实际任务 {{ batch.completed + batch.failed }} / {{ batch.total }}</span></div>
+      <div class="cs-progress" style="margin-top:12px"><span style="width:{{ batch.progressPercent }}%"></span></div>
+      <p class="cs-help">页面只局部更新，不会整页闪烁。{% if batch.generationMode == 'local' %}本任务明确不调用 AI。{% else %}后台按全站与单教师并发上限处理；AI 不可用时保留本地事实报告。{% endif %}</p>
+      {% if batch.includeRecentEvidence %}<p class="cs-help">本批次已手动允许：仅当本堂代码少于软目标时，补充课堂开始前 30 天内的近期代码作为习惯佐证；不改变本堂统计或评分。</p>{% endif %}
+      {% if not settled %}<p class="cs-help" data-poll-message>正在获取最新进度……</p>{% endif %}
+    </div>
+    {% if batch.cooldownSkipped %}<div class="cs-alert">有 {{ batch.cooldownSkipped }} 名学员处于 AI 生成冷却期，本次未重复排队。冷却结束后可再次生成并保留旧报告。</div>{% endif %}
+    {% if batch.duplicateSkipped %}<div class="cs-alert">有 {{ batch.duplicateSkipped }} 个完全相同的任务已存在，本次没有重复入队。</div>{% endif %}
+    {% if not batch.total %}<div class="cs-alert">本次没有新任务。可能已有完全相同的任务，或学员仍处于 AI 生成冷却期；返回课堂后可以查看旧报告，待冷却结束再勾选“再次生成并保留旧报告”。</div>{% endif %}
+    <div class="cs-card"><h2>学员任务与执行结果</h2><div class="cs-table-wrap" style="margin-top:12px"><table class="cs-table">
+      <thead><tr><th>学员</th><th>状态</th><th>生成结果</th><th>说明</th></tr></thead>
+      <tbody>{% for job in jobs %}<tr>
+        <td>{{ job.name }}<div class="cs-help">UID {{ job.uid }}</div></td>
+        <td><span class="cs-badge {% if job.status == 'completed' %}cs-badge--ok{% elif job.status == 'failed' %}cs-badge--warn{% endif %}">{{ job.statusText }}</span></td>
+        <td>{% if job.result %}<a href="{{ job.result.reportUrl }}">{{ job.result.modeText }}，查看保留的报告</a>{% else %}-{% endif %}</td>
+        <td>{% if job.error %}{{ job.error }}{% elif job.result and job.result.message %}{{ job.result.message }}{% elif job.status == 'completed' %}生成成功{% else %}-{% endif %}</td>
+      </tr>{% else %}<tr><td colspan="4" class="cs-empty">本批次没有实际入队任务。</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+  </div>
+</div>
+{% if not settled %}<script>
+(() => {
+  const delay = 2500;
+  async function refreshBatchState() {
+    const current = document.getElementById('class-summary-batch-state');
+    if (!current || current.dataset.settled === '1') return;
+    try {
+      const response = await fetch(window.location.href, { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const documentCopy = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const next = documentCopy.getElementById('class-summary-batch-state');
+      if (!next) throw new Error('未找到任务状态');
+      current.replaceWith(next);
+      if (next.dataset.settled !== '1') window.setTimeout(refreshBatchState, delay);
+    } catch (_error) {
+      const message = current.querySelector('[data-poll-message]');
+      if (message) message.textContent = '暂时无法刷新进度，将自动重试；任务仍在服务器后台执行。';
+      window.setTimeout(refreshBatchState, 5000);
+    }
+  }
+  window.setTimeout(refreshBatchState, delay);
+})();
+</script>{% endif %}
+{% endblock %}

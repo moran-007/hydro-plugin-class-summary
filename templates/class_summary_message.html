@@ -1,0 +1,5 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "class_summary_styles.html" %}
+<div class="section cs-page"><div class="cs-card"><h1>{{ title }}</h1><p>{{ message }}</p><a class="rounded primary button" href="{{ backUrl }}">返回</a></div></div>
+{% endblock %}

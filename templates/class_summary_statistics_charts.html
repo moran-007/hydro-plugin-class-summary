@@ -1,0 +1,31 @@
+<div class="cs-card">
+  {% if display.empty %}<div class="cs-empty">所选时间尚未开始，暂不展示热力图与统计图。</div>{% else %}
+  <div class="cs-stats-visuals">
+    <section class="cs-stats-calendar">
+      <div class="cs-row"><h2>做题日历</h2><span class="cs-help">{% if display.resolution == 'month' %}每格一月{% elif display.resolution == 'week' %}每格一周{% else %}每格一天{% endif %} · 颜色按提交次数</span></div>
+      <div class="cs-heat-wrap">
+        {% if display.resolution == 'day' %}<div class="cs-heat-labels" aria-hidden="true"><span>一</span><span></span><span>三</span><span></span><span>五</span><span></span><span>日</span></div>{% endif %}
+        <div class="cs-heat{% if display.resolution == 'week' %} cs-heat--weekly{% elif display.resolution == 'month' %} cs-heat--monthly{% endif %}" role="img" aria-label="{{ range.label }}提交热力图">
+          {% for column in display.columns %}<div class="cs-heat-week">{% if display.resolution == 'day' %}<small class="cs-heat-month">{{ column.label }}</small>{% endif %}
+            {% for day in column.cells %}<span class="cs-heat-cell" data-level="{{ day.level }}" {% if day %}data-period="{{ day.periodKey }}"{% endif %} {% if not day %}data-padding="1"{% else %}tabindex="0" title="{{ day.date }}{% if display.resolution != 'day' %} ～ {{ day.endDate }}{% endif %}：提交 {{ day.submissions }} 次，通过 {{ day.acceptedSubmissions }} 次" aria-label="{{ day.date }}{% if display.resolution != 'day' %} 至 {{ day.endDate }}{% endif %} 提交 {{ day.submissions }} 次，通过 {{ day.acceptedSubmissions }} 次"{% endif %}>{% if display.resolution == 'month' %}{{ column.label }}{% elif display.resolution == 'week' %}<small>{{ column.label }}</small><strong>{{ day.submissions }} 次</strong>{% endif %}</span>{% endfor %}
+          </div>{% endfor %}
+        </div>
+      </div>
+      <p class="cs-help">{{ range.startDate }} ～ {{ display.endDate }}</p><div class="cs-heat-key">少{% for level in [0,1,2,3,4] %}<i class="cs-heat-cell" data-level="{{ level }}"></i>{% endfor %}多</div>
+    </section>
+    <section class="cs-stats-chart">
+      <div class="cs-row"><h2>提交与通过对比</h2><label>图表 <select data-cs-chart-select aria-label="提交图表类型"><option value="line">折线图</option><option value="bar">柱状图</option></select></label></div><div class="cs-chart-legend"><span>提交次数</span><span>通过提交次数</span></div>
+      <svg class="cs-plot" viewBox="0 0 540 215" role="img" aria-label="提交与通过曲线">
+        <path d="M45 25V175H515" fill="none" stroke="#dbe3ee"/><text x="8" y="36" font-size="12" fill="#667085">{{ display.chart.peak }}</text><text x="25" y="180" font-size="12" fill="#667085">0</text>
+        <g data-cs-chart-type="line"><polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="{{ display.chart.submissions }}"/><polyline fill="none" stroke="#16a36b" stroke-width="2.5" points="{{ display.chart.accepted }}"/>
+        {% for point in display.chart.points %}<circle data-period="{{ point.periodKey }}" tabindex="0" cx="{{ point.x }}" cy="{{ point.y }}" r="2.5" fill="#2563eb"><title>{{ point.date }} ～ {{ point.endDate }}：提交 {{ point.submissions }}，通过 {{ point.acceptedSubmissions }}</title></circle>{% endfor %}</g>
+        <g data-cs-chart-type="bar" style="display:none">{% for point in display.chart.points %}<rect data-period="{{ point.periodKey }}" tabindex="0" x="{{ point.x - point.barWidth }}" y="{{ point.y }}" width="{{ point.barWidth - 1 }}" height="{{ point.height }}" fill="#2563eb"><title>{{ point.date }} ～ {{ point.endDate }}：提交 {{ point.submissions }} 次</title></rect><rect data-period="{{ point.periodKey }}" tabindex="0" x="{{ point.x + 1 }}" y="{{ point.acceptedY }}" width="{{ point.barWidth - 1 }}" height="{{ point.acceptedHeight }}" fill="#16a36b"><title>{{ point.date }} ～ {{ point.endDate }}：通过提交 {{ point.acceptedSubmissions }} 次</title></rect>{% endfor %}</g>
+        {% for point in display.chart.points %}{% if loop.first or loop.last %}<text x="{{ point.x }}" y="203" font-size="12" fill="#667085" text-anchor="{% if loop.last %}end{% else %}start{% endif %}">{{ point.date }}</text>{% endif %}{% endfor %}
+      </svg>
+    </section>
+  </div>
+  <details class="cs-stats-periods"><summary>查看每期明细</summary><div class="cs-table-wrap cs-scroll-short"><table class="cs-table"><thead><tr><th>日期 / 周起始 / 月</th><th>提交</th><th>通过提交</th><th>做过题目</th><th>通过题目</th><th>提交通过率</th></tr></thead><tbody>{% for row in display.series %}<tr><td>{{ row.date }}</td><td>{{ row.submissions }}</td><td>{{ row.acceptedSubmissions }}</td><td>{{ row.attempted }}</td><td>{{ row.solved }}</td><td>{{ row.passRate }}%</td></tr>{% endfor %}</tbody></table></div></details>
+  {% endif %}
+</div>
+
+<script>(()=>{for(const panel of document.querySelectorAll('.cs-stats-visuals')){const highlight=e=>{const key=e.target.closest('[data-period]')?.dataset.period;if(!key)return;for(const node of panel.querySelectorAll('[data-period]'))node.classList.toggle('is-corresponding',node.dataset.period===key);};panel.addEventListener('pointerover',highlight);panel.addEventListener('focusin',highlight);panel.querySelector('[data-cs-chart-select]').addEventListener('change',e=>{for(const group of panel.querySelectorAll('[data-cs-chart-type]'))group.style.display=group.dataset.csChartType===e.target.value?'':'none';panel.querySelector('svg').setAttribute('aria-label',e.target.value==='bar'?'提交与通过柱状图':'提交与通过折线图');});}})();</script>

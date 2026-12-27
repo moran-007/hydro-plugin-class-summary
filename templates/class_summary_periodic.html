@@ -1,0 +1,18 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "class_summary_styles.html" %}
+<div class="section cs-page">
+  <div class="cs-head"><div><h1>月度 / 季度 / 年度总结</h1><p class="cs-help">每次从课堂快照重新统计做题量、提交、完成、首次通过、错误与活动来源；教师点评和已保存的源代码分析只作补充，不读取历史总结正文，也不额外调用 AI。</p></div><a class="rounded button" href="{{ sessionsUrl }}">返回课堂列表</a></div>
+  {% if not stored %}<form method="get" action="{{ queryUrl }}"><div class="cs-card"><div class="cs-grid-3">
+    <label class="cs-field"><span>总结周期</span><select name="periodType"><option value="month" {% if fields.periodType == 'month' %}selected{% endif %}>月度</option><option value="quarter" {% if fields.periodType == 'quarter' %}selected{% endif %}>季度</option><option value="year" {% if fields.periodType == 'year' %}selected{% endif %}>年度</option></select></label>
+    <label class="cs-field"><span>周期内任意日期</span><input type="date" name="referenceDate" value="{{ fields.referenceDate }}" required></label>
+    <label class="cs-field"><span>学员</span><select name="uid">{% for item in candidates %}<option value="{{ item.uid }}" {% if item.uid == fields.uid %}selected{% endif %}>{{ item.name }}（UID {{ item.uid }}）</option>{% else %}<option value="">该周期暂无学员记录</option>{% endfor %}</select></label>
+  </div><div class="cs-actions" style="margin-top:16px"><span class="cs-help">查询范围：{{ range.startAtText }} 至 {{ range.endAtText }}</span><button class="rounded primary button" type="submit">生成事实预览</button></div></div></form>{% endif %}
+
+  {% if stored %}<div class="cs-card"><div class="cs-row"><div><h2>{{ stored.studentName }} · {{ stored.periodLabel }}</h2><p class="cs-help">保存于 {{ stored.createdAtText }}；纳入 {{ stored.sessionIds.length }} 节课堂和 {{ stored.observationCount }} 条教师点评。</p></div><a class="rounded button" href="{{ queryUrl }}">新建阶段总结</a></div><div class="cs-report">{% for paragraph in stored.displayParagraphs %}<p>{% for segment in paragraph %}{% if segment.href %}<a href="{{ segment.href }}" target="_blank" rel="noopener noreferrer">{{ segment.text }}</a>{% else %}{{ segment.text }}{% endif %}{% endfor %}</p>{% endfor %}</div></div>
+  {% elif preview %}<div class="cs-card"><h2>{{ preview.studentName }} · {{ range.label }}预览</h2><p class="cs-help">纳入 {{ preview.facts.sessions }} 节课堂和 {{ preview.observationCount }} 条教师点评。数据保存前可切换周期或学员重新预览。</p><div class="cs-report">{% for paragraph in preview.displayParagraphs %}<p>{% for segment in paragraph %}{% if segment.href %}<a href="{{ segment.href }}" target="_blank" rel="noopener noreferrer">{{ segment.text }}</a>{% else %}{{ segment.text }}{% endif %}{% endfor %}</p>{% endfor %}</div><form method="post" action="{{ saveUrl }}" style="margin-top:16px"><input type="hidden" name="periodType" value="{{ fields.periodType }}"><input type="hidden" name="referenceDate" value="{{ fields.referenceDate }}"><input type="hidden" name="uid" value="{{ preview.uid }}"><button class="rounded primary button" type="submit">保存本次阶段总结</button></form></div>
+  {% else %}<div class="cs-empty">所选周期内还没有可汇总的课堂快照。</div>{% endif %}
+
+  <div class="cs-card"><h2>已保存的阶段总结</h2>{% if history.length %}<div class="cs-table-wrap" style="margin-top:12px"><table class="cs-table"><thead><tr><th>周期</th><th>学员</th><th>课堂</th><th>提交</th><th>完成</th><th>保存时间</th><th></th></tr></thead><tbody>{% for item in history %}<tr><td>{{ item.periodLabel }}</td><td>{{ item.studentName }}<div class="cs-help">UID {{ item.uid }}</div></td><td>{{ item.facts.sessions }}</td><td>{{ item.facts.submissions }}</td><td>{{ item.facts.solved }}</td><td>{{ item.createdAtText }}</td><td><a class="rounded button small" href="{{ item.detailUrl }}">查看保留内容</a></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="cs-empty">尚未保存阶段总结。</div>{% endif %}</div>
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "class_summary_styles.html" %}
+<div class="section cs-page">
+  <div class="cs-head"><div><h1>总结模板</h1><p class="cs-help">报告结构控制“写什么”，写作风格控制“怎么写”；每次保存都会生成可再次选择的新版本。</p></div><div class="cs-actions"><a class="rounded button" href="{{ sessionsUrl }}">返回课堂</a><a class="rounded primary button" href="{{ createUrl }}">新建教师模板</a></div></div>
+  <div class="cs-card">{% if profiles.length %}<div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>模板</th><th>级别</th><th>面向</th><th>建议字数（软性）</th><th>版本</th><th>更新时间</th><th></th></tr></thead><tbody>{% for item in profiles %}<tr><td><strong>{{ item.name }}</strong><div class="cs-help">{{ item.sectionLabels | join('、') }}</div></td><td>{{ item.scopeText }}</td><td>{{ item.audienceText }}</td><td>{{ item.minLength }}～{{ item.maxLength }} 字</td><td>v{{ item.version }}</td><td>{{ item.createdAtText }}</td><td>{% if item.editable %}<a class="rounded button small" href="{{ item.editUrl }}">编辑并保存新版本</a>{% else %}<span class="cs-badge">机构只读</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="cs-empty">暂无可用模板。</div>{% endif %}</div>
+</div>
+{% endblock %}

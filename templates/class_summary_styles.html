@@ -1,0 +1,81 @@
+<style>
+  .cs-page { --cs-primary:#2563eb; --cs-primary-soft:#eff6ff; --cs-border:#dbe3ee; --cs-text:#172033; --cs-muted:#667085; color:var(--cs-text); }
+  .section.cs-page { max-width:1480px; margin:24px auto; padding:0 24px 24px; box-sizing:border-box; background:transparent; border:0; box-shadow:none; }
+  .cs-page h1 {font-size:28px;font-weight:600;line-height:1.4;}
+  .cs-page h2 {font-size:20px;font-weight:600;line-height:1.5;}
+  .cs-page input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),.cs-page select,.cs-page textarea {border:1px solid #d8e1ed;border-radius:7px;padding:9px 11px;font-size:14px;line-height:1.5;background:#fff;min-width:0;box-sizing:border-box;}
+  .cs-page .cs-field {min-width:0;font-size:14px;line-height:1.6;}
+  .cs-page .cs-field input {width:100%;box-sizing:border-box;min-width:0;}
+  .cs-page .cs-field input[type=checkbox],.cs-page .cs-field input[type=radio]{width:auto;}
+  .cs-page .cs-card {border-radius:14px;}
+  .cs-page [hidden] {display:none!important;}
+  @media(max-width:600px){.section.cs-page{margin:16px auto;padding:0 12px 18px}.cs-page h1{font-size:24px;}}
+  .cs-head,.cs-row,.cs-actions,.cs-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .cs-head { margin-bottom:18px; }
+  .cs-head h1,.cs-card h2,.cs-card h3 { margin:0; }
+  .cs-muted,.cs-help { color:var(--cs-muted); }
+  .cs-help { margin:5px 0 0; font-size:13px; line-height:1.6; }
+  .cs-card { margin-bottom:16px; padding:18px; border:1px solid var(--cs-border); border-radius:10px; background:#fff; }
+  .cs-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  .cs-grid-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+  .cs-stat { padding:14px; border:1px solid var(--cs-border); border-radius:8px; background:#f8fafc; }
+  .cs-stat span { display:block; color:var(--cs-muted); font-size:12px; }
+  .cs-stat strong { display:block; margin-top:4px; font-size:24px; }
+  .cs-field { display:grid; gap:6px; }
+  .cs-field > span { font-weight:600; }
+  .cs-field input[type=url] { width:100%; box-sizing:border-box; }
+  .cs-field input[type=text],.cs-field input[type=password],.cs-field input[type=number],.cs-field input[type=datetime-local],.cs-field select,.cs-field textarea { width:100%; box-sizing:border-box; }
+  .cs-checks { display:flex; gap:12px 18px; flex-wrap:wrap; }
+  .cs-checks label { display:flex; align-items:center; gap:6px; }
+  .cs-table-wrap { overflow-x:auto; }
+  .cs-table { width:100%; min-width:760px; border-collapse:collapse; }
+  .cs-table th,.cs-table td { padding:10px; border-bottom:1px solid var(--cs-border); text-align:left; vertical-align:top; }
+  .cs-table th { color:var(--cs-muted); font-size:12px; background:#f8fafc; }
+  .cs-col-select { width:52px; }
+  .cs-col-student { width:150px; }
+  .cs-col-facts { width:210px; }
+  .cs-col-status { width:70px; }
+  .cs-col-action { width:180px; }
+  .cs-observation-form { margin-top:10px; padding:10px; border:1px solid var(--cs-border); border-radius:8px; background:#f8fafc; }
+  .cs-observation-inline { display:grid; grid-template-columns:repeat(4,minmax(105px,125px)) minmax(220px,1fr) auto; gap:8px; align-items:end; min-width:820px; }
+  .cs-compact-choice { display:grid; gap:4px; min-width:0; }
+  .cs-compact-choice > span { color:var(--cs-muted); font-size:12px; }
+  .cs-compact-choice select,.cs-observation-note { width:100%; min-width:0; box-sizing:border-box; }
+  .cs-compact-choice select { height:34px; }
+  .cs-observation-note { min-height:58px; padding:6px 9px; resize:vertical; }
+  .cs-generate-one { min-width:88px; align-self:end; }
+  .cs-session-student-table { min-width:1380px; }
+  .cs-observation-cell { min-width:760px; }
+  .cs-row-actions { display:flex; gap:6px; flex-wrap:nowrap; min-width:172px; }
+  .cs-row-actions .button { white-space:nowrap; }
+  .cs-inline-generate { display:flex; gap:6px; align-items:end; white-space:nowrap; }
+  .cs-inline-generate .cs-generate-one { min-width:auto; }
+  .cs-syllabus-picks { display:flex; gap:8px; flex-wrap:wrap; padding:10px; border:1px solid var(--cs-border); border-radius:8px; background:#f8fafc; }
+  .cs-syllabus-picks label { display:inline-flex; align-items:center; gap:5px; padding:5px 9px; border:1px solid var(--cs-border); border-radius:999px; background:#fff; cursor:pointer; }
+  .cs-syllabus-picks small { color:var(--cs-primary); }
+  .cs-student-overview { grid-template-columns:minmax(280px,.75fr) minmax(520px,1.25fr); align-items:start; }
+  .cs-student-overview>.cs-card { min-width:0; }
+  .cs-observation-inline--detail { min-width:0; grid-template-columns:repeat(4,minmax(95px,1fr)); }
+  .cs-observation-inline--detail .cs-note-field { grid-column:1/-2; }
+  .cs-observation-inline--detail .button { align-self:end; min-height:40px; }
+  .cs-choice-line { display:flex; align-items:center; gap:6px 12px; flex-wrap:wrap; }
+  .cs-choice-line > strong { min-width:74px; font-size:13px; }
+  .cs-choice-line label { display:inline-flex; align-items:center; gap:4px; margin:0; padding:4px 8px; border:1px solid var(--cs-border); border-radius:999px; background:#fff; cursor:pointer; font-size:13px; }
+  .cs-choice-line input { margin:0; }
+  .cs-choice-line--wrap { align-items:flex-start; }
+  .cs-report-item { margin-top:16px; padding-top:16px; border-top:1px solid var(--cs-border); scroll-margin-top:20px; }
+  .cs-report-item:first-of-type { border-top:0; }
+  .cs-badge { display:inline-block; padding:3px 8px; border-radius:999px; font-size:12px; background:var(--cs-primary-soft); color:#1d4ed8; }
+  .cs-badge--ok { background:#ecfdf3; color:#067647; }
+  .cs-badge--warn { background:#fff7ed; color:#c2410c; }
+  .cs-empty { padding:28px; text-align:center; color:var(--cs-muted); border:1px dashed var(--cs-border); border-radius:8px; }
+  .cs-alert { padding:12px 14px; margin-bottom:14px; border-radius:8px; background:#fff7ed; color:#9a3412; }
+  .cs-report { white-space:pre-wrap; line-height:1.8; padding:14px; border-radius:8px; background:#f8fafc; }
+  ol.cs-report { padding:14px 18px 14px 42px; }
+  ol.cs-report li + li { margin-top:8px; }
+  .cs-code { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:12px; }
+  .cs-progress { height:10px; overflow:hidden; border-radius:99px; background:#e5e7eb; }
+  .cs-progress > span { display:block; height:100%; background:var(--cs-primary); }
+  @media (max-width:1200px) { .cs-observation-inline--row { grid-template-columns:repeat(3,minmax(115px,1fr)); } .cs-observation-inline--row .cs-note-field { grid-column:span 2; } .cs-student-overview{grid-template-columns:1fr}.cs-observation-inline--detail{grid-template-columns:repeat(4,minmax(110px,1fr))} }
+  @media (max-width:760px) { .cs-grid,.cs-grid-3 { grid-template-columns:1fr; } .cs-card { padding:14px; } .cs-choice-line > strong { width:100%; } .cs-observation-inline--row { grid-template-columns:repeat(2,minmax(140px,1fr)); min-width:680px; } .cs-observation-inline--row .cs-note-field { grid-column:span 2; } .cs-observation-inline--detail{grid-template-columns:repeat(2,minmax(120px,1fr))}.cs-observation-inline--detail .cs-note-field{grid-column:1/-1}.cs-observation-inline--detail .button{grid-column:1/-1} }
+</style>

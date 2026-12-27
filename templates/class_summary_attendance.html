@@ -1,0 +1,41 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "class_summary_styles.html" %}
+<div class="section cs-page">
+  <div class="cs-head"><div><h1>课后自动总结与审核</h1><p class="cs-help">下课且签到结束后，按实际签到名单汇总整堂课；发布后通过站内消息推送给学员和课堂教师。</p></div><a class="rounded button" href="{{ listUrl }}">学习总结</a></div>
+  <div class="cs-card">
+    <h2>我的课后自动生成设置</h2>
+    <form method="post" action="{{ settingsUrl }}">
+      <input type="hidden" name="action" value="settings">
+      <p><label><input type="checkbox" name="enabled" {% if pref.enabled %}checked{% endif %}> 我的课堂下课后自动生成 AI 总结</label></p>
+      <p><label>教师审核时间（小时） <input type="number" name="reviewHours" min="12" max="72" step="1" value="{{ pref.reviewHours }}" required></label></p>
+      <p class="cs-help">从每份总结生成完成起算，默认 24 小时，可设 12～72 小时。审核通过即发布，AI 成功结果到期自动发布。本地生成与 AI 降级结果不会自动发布，需教师重新生成或手动发布。开启设置只适用于此后下课的课堂。</p>
+      <button class="rounded primary button" type="submit">保存设置</button>
+    </form>
+  </div>
+  {% if lesson %}<div class="cs-card"><h2>{{ lesson.title }}</h2>
+    <p class="cs-help">与单人、批量生成共用模板与知识点星级规则。班级默认大纲会自动勾选，可在本次生成前改选；已有课堂请进入“点评 / 重新生成”修改。</p>
+    <div class="cs-actions" style="margin:12px 0">{% if curriculumUrl %}<a class="rounded button" href="{{ curriculumUrl }}#course-settings">班级默认大纲与模板设置</a>{% endif %}<a href="{{ syllabusUrl }}" target="_blank" rel="noopener noreferrer">选择文件导入 / 管理大纲</a></div>
+    {% if lessonError %}<p>{{ lessonError }}</p>{% else %}
+    <form method="post" action="{{ settingsUrl }}"><input type="hidden" name="action" value="generate"><input type="hidden" name="checkinId" value="{{ lesson._id }}">
+      <input type="hidden" name="syllabusSelectionConfigured" value="1">
+      <label class="cs-field">总结模板<select name="profileId">{% for profile in profiles %}<option value="{{ profile.profileId }}" {% if profile.selected %}selected{% endif %}>{{ profile.name }}（v{{ profile.version }}）</option>{% endfor %}</select></label>
+      <div class="cs-field" style="margin:14px 0"><span>本次参考大纲（可多选）</span><div class="cs-syllabus-picks">{% for syllabus in syllabuses %}<label><input type="checkbox" name="syllabusIds" value="{{ syllabus._id }}" {% if syllabus.selected %}checked{% endif %}>{{ syllabus.title }}</label>{% else %}<span class="cs-help">还没有大纲，可先从文件导入。</span>{% endfor %}</div></div>
+      <label>本次审核时间（小时） <input type="number" name="reviewHours" min="12" max="72" value="{{ pref.reviewHours }}" required></label>
+      <button class="rounded primary button" type="submit">按签到名单生成 / 查看总结</button>
+    </form>{% endif %}
+  </div>{% endif %}
+  {% if failedTasks.length %}<div class="cs-card"><h2>生成等待处理</h2>{% for task in failedTasks %}<p>{{ task.checkinId }}：{{ task.error }}（稍后自动重试）</p>
+    <form method="post" action="{{ settingsUrl }}"><input type="hidden" name="action" value="generate"><input type="hidden" name="checkinId" value="{{ task.checkinId }}"><input type="hidden" name="reviewHours" value="{{ task.reviewHours }}"><button class="rounded button" type="submit">立即重试</button></form>
+  {% endfor %}</div>{% endif %}
+  <div class="cs-card"><h2>总结审核与发布</h2>
+    {% for item in rows %}<div class="cs-card">
+      <h3>{{ item.title }} · 学员 {{ item.uid }}</h3><p>{{ item.statusText }}{% if item.deadlineText %} · 审核截止：{{ item.deadlineText }}{% endif %}</p>
+      {% if item.report %}{% if item.report.mode != 'ai' %}<p class="cs-help">本地结果需人工处理。可重新生成 AI 总结，也可核对后手动发布。</p>{% endif %}
+      <div style="white-space:pre-wrap;overflow-wrap:anywhere">{{ item.report.content }}</div>{% endif %}
+      <p><a class="rounded button" href="{{ item.detailUrl }}">查看事实与报告</a> <a class="rounded button" href="{{ item.sessionUrl }}">点评 / 重新生成</a></p>
+      {% if item.status == 'review' or item.status == 'needs_action' %}<form method="post" action="{{ item.publishUrl }}"><input type="hidden" name="sourceJobId" value="{{ item.sourceJobId }}"><button class="rounded primary button" type="submit">{% if item.report.mode == 'ai' %}审核通过并发布{% else %}已核对本地总结，直接发布{% endif %}</button></form>{% endif %}
+    </div>{% else %}<p class="cs-empty">暂无签到课堂总结。可在积分课堂出勤详情中进入生成，或开启课后自动生成。</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

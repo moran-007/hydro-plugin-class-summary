@@ -1,0 +1,18 @@
+<style>@media(max-width:900px){.cs-knowledge-row.cs-grid{grid-template-columns:1fr 1fr!important}}.cs-knowledge-row input{min-width:0}</style>
+<div class="cs-card" id="knowledge-marks"><h2>学员知识点手动标记</h2><p class="cs-help">按当堂实际观察填写。未选择掌握程度时默认只记“本堂练习”，不会直接写成已掌握。</p>
+ <datalist id="cs-knowledge-options">{% for topic in knowledgeTopics %}<option value="{{ topic }}">{% endfor %}</datalist>
+ <p class="cs-help">可选评分参考：1 星＝需全程指导，2 星＝需较多提示，3 星＝少量提示后应用，4 星＝独立应用，5 星＝独立应用并能解释或验证。仅为教师本堂评价，不是考试分数；未观察请留空。</p>
+ <form method="post" action="{{ knowledgeSaveUrl }}" style="margin-top:12px"><div id="cs-knowledge-rows">{% for row in knowledgeRows %}<div class="cs-knowledge-row cs-grid" style="grid-template-columns:2fr 1fr 1fr 2fr auto;align-items:end;margin-bottom:12px">
+  <label class="cs-field">知识点<input name="knowledgeTopic" list="cs-knowledge-options" value="{{ row.topic }}" maxlength="60" placeholder="输入或选择知识点"></label>
+  <label class="cs-field">本堂观察<select name="knowledgeLevel">{% for level in knowledgeLevels %}<option value="{{ level.value }}" {% if row.level == level.value %}selected{% endif %}>{{ level.label }}</option>{% endfor %}</select></label>
+  <label class="cs-field">教师评分（可选）<select name="knowledgeScore"><option value="">未评估</option>{% for score in [1,2,3,4,5] %}<option value="{{ score }}" {% if row.score == score %}selected{% endif %}>{{ score }} 星 / 5</option>{% endfor %}</select></label>
+  <label class="cs-field">简短依据（可选）<input name="knowledgeNote" value="{{ row.note }}" maxlength="200" placeholder="例如：在提示下完成边界检查"></label>
+  <button type="button" class="rounded button small cs-remove-knowledge">删除</button>
+ </div>{% endfor %}</div><div class="cs-actions"><button type="button" id="cs-add-knowledge" class="rounded button">添加知识点</button><button type="submit" class="rounded primary button">保存标记（不调用 AI）</button></div></form>
+</div>
+<script>
+(() => {const rows=document.getElementById('cs-knowledge-rows'), original=rows.firstElementChild.cloneNode(true);
+ document.getElementById('cs-add-knowledge').addEventListener('click',()=>{if(rows.children.length>=30)return;const row=original.cloneNode(true);row.querySelectorAll('input').forEach(x=>x.value='');row.querySelector('[name="knowledgeLevel"]').value='practicing';row.querySelector('[name="knowledgeScore"]').value='';rows.append(row);});
+ rows.addEventListener('click',e=>{if(e.target.classList.contains('cs-remove-knowledge'))e.target.closest('.cs-knowledge-row').remove();});
+})();
+</script>

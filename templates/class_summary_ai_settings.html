@@ -1,0 +1,22 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "class_summary_styles.html" %}
+<div class="section cs-page">
+  <div class="cs-head"><div><h1>AI 提供商配置</h1><p class="cs-help">配置保存在插件数据库中；API Key 加密存储且永不回显。未启用时仅生成本地事实总结。</p></div><a class="rounded button" href="{{ sessionsUrl }}">返回课堂</a></div>
+  {% if not encryptionReady %}<div class="cs-alert">尚未配置至少 24 字符的 <span class="cs-code">credentialEncryptionSecret</span>（或环境变量 <span class="cs-code">CLASS_SUMMARY_ENCRYPTION_SECRET</span>），当前不能保存 API Key。</div>{% endif %}
+  <form method="post" action="{{ saveUrl }}"><div class="cs-card"><div class="cs-grid">
+    <label class="cs-field"><span>提供商</span><select name="provider"><option value="disabled" {% if settings.provider == 'disabled' %}selected{% endif %}>禁用 AI</option><option value="deepseek" {% if settings.provider == 'deepseek' %}selected{% endif %}>DeepSeek</option><option value="qwen" {% if settings.provider == 'qwen' %}selected{% endif %}>通义千问 / 百炼</option><option value="zhipu" {% if settings.provider == 'zhipu' %}selected{% endif %}>智谱 GLM</option><option value="custom" {% if settings.provider == 'custom' %}selected{% endif %}>自定义 OpenAI 兼容接口</option></select></label>
+    <label class="cs-field"><span>启用报告 AI 改写</span><label><input type="checkbox" name="enabled" {% if settings.enabled %}checked{% endif %}> 批量任务中调用已配置模型</label></label>
+    <label class="cs-field"><span>Base URL</span><input name="baseUrl" value="{{ settings.baseUrl }}" placeholder="留空使用提供商默认值"><small class="cs-muted">DeepSeek 默认 {{ providerPresets.deepseek.baseUrl }}</small></label>
+    <label class="cs-field"><span>模型</span><input name="model" value="{{ settings.model }}" placeholder="留空使用提供商默认模型"></label>
+    <label class="cs-field"><span>API Key</span><input type="password" name="apiKey" value="" autocomplete="new-password" placeholder="{% if keyConfigured %}已配置；留空保持不变{% else %}输入提供商 API Key{% endif %}" {% if not encryptionReady %}disabled{% endif %}><small class="cs-muted">状态：{% if keyConfigured %}已配置{% else %}未配置{% endif %}</small></label>
+    <label class="cs-field"><span>生成温度</span><input type="number" name="temperature" min="0" max="1.5" step="0.1" value="{{ settings.temperature }}"></label>
+    <label class="cs-field"><span>同一课堂/学员生成冷却（分钟）</span><input type="number" name="generationCooldownMinutes" min="0" max="1440" step="1" value="{{ settings.generationCooldownMinutes }}"><small class="cs-muted">默认 5 分钟；设为 0 可关闭。数据库原子校验可拦截并发重复请求。</small></label>
+    <label class="cs-field"><span>代码样本软目标（份）</span><input type="number" name="minCodeSamples" min="1" max="20" step="1" value="{{ settings.minCodeSamples }}"><small class="cs-muted">默认 3 份。样本不足不会阻止生成，只有 1 次有效代码提交也可分析，并会降低结论强度。</small></label>
+    <label class="cs-field"><span>代码样本最大数量（份）</span><input type="number" name="maxCodeSamples" min="1" max="20" step="1" value="{{ settings.maxCodeSamples }}"><small class="cs-muted">默认 8 份，硬性限制实际发送给 AI 的源代码样本数量。</small></label>
+    <label class="cs-field"><span>完整代码样本数量（份）</span><input type="number" name="fullCodeSamples" min="1" max="20" step="1" value="{{ settings.fullCodeSamples }}"><small class="cs-muted">默认 3 份；其余样本去重后只发送修改处或关键结构。</small></label>
+    <label class="cs-field"><span>代码样本选择依据</span><select name="codeSampleSelection"><option value="balanced" {% if settings.codeSampleSelection == 'balanced' %}selected{% endif %}>均衡取样（推荐）</option><option value="recent" {% if settings.codeSampleSelection == 'recent' %}selected{% endif %}>优先近期提交</option><option value="problem_coverage" {% if settings.codeSampleSelection == 'problem_coverage' %}selected{% endif %}>优先覆盖不同题目</option><option value="diagnostic" {% if settings.codeSampleSelection == 'diagnostic' %}selected{% endif %}>优先错误与未通过提交</option></select><small class="cs-muted">均衡取样会综合提交时间、题目覆盖、评测结果、同题版本变化和代码去重；每份样本都会记录入选原因。</small></label>
+  </div>{% if keyConfigured %}<label style="display:block;margin-top:14px"><input type="checkbox" name="clearApiKey"> 清除当前 API Key</label>{% endif %}<div class="cs-actions" style="margin-top:18px"><span class="cs-help">保存本身不会发起模型请求。</span><button class="rounded primary button" type="submit">保存配置</button></div></div></form>
+  <div class="cs-card"><div class="cs-row"><div><h2>连接测试</h2><p class="cs-help">仅在点击后发起一次最小请求，不读取课堂数据。</p></div><form method="post" action="{{ testUrl }}"><button class="rounded button" type="submit" {% if not keyConfigured %}disabled{% endif %}>测试已保存配置</button></form></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{
+  "name": "hydro-plugin-class-summary",
+  "version": "0.7.9",
+  "description": "Hydro 课堂时段学习记录聚合与总结插件",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/moran-007/hydro-plugin-class-summary.git"
+  },
+  "bugs": {
+    "url": "https://github.com/moran-007/hydro-plugin-class-summary/issues"
+  },
+  "homepage": "https://github.com/moran-007/hydro-plugin-class-summary#readme",
+  "main": "index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "index.js",
+    "dist",
+    "templates",
+    "assets",
+    "README.md",
+    "UPDATE.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:templates": "node scripts/template-check.mjs",
+    "check": "npm run build && npm test && npm run test:templates",
+    "pack:update": "node scripts/build-update-package.mjs",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "hydrooj",
+    "hydro-plugin",
+    "teaching-session",
+    "class-summary"
+  ],
+  "license": "AGPL-3.0-only",
+  "peerDependencies": {
+    "hydrooj": "*"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "moment-timezone": "^0.6.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "nunjucks": "^3.2.4",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.14"
+  }
+}

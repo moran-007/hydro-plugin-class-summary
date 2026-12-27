@@ -1,0 +1,49 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "class_summary_styles.html" %}
+<div class="section cs-page">
+  <div class="cs-head"><div><h1>外部数据测试</h1><p class="cs-help">只读采集 Hydro 外站数据，保存为与本站账号隔离的测试课堂，再自行选择是否调用 AI。不会向外站提交代码、改题或重判。</p></div><a class="rounded button" href="{{ listUrl }}">返回课堂列表</a></div>
+  {% if saved %}<div class="cs-alert">连接配置已保存，密码已加密；保存没有连接外站，也没有调用 AI。</div>{% endif %}
+  {% if forgotten %}<div class="cs-alert">已移除当前登录账号保存的连接配置；已有测试课堂仍保留，正在执行的任务不受影响。</div>{% endif %}
+  <div class="cs-card"><h2>1. 外站连接配置</h2><p class="cs-help">配置仅属于当前登录管理员。仅使用你有权读取和用于测试的数据；密码不回显、不进入报告、不发送给 AI。</p>
+    <form method="post" action="{{ settingsUrl }}" style="margin-top:12px">
+      <input type="hidden" name="externalAction" value="save">
+      <div class="cs-grid-3" style="margin-bottom:14px">
+        <label class="cs-field">外站域网址<input type="url" name="baseUrl" value="{{ fields.baseUrl }}" placeholder="https://judge.example.com/d/demo/" required></label>
+        <label class="cs-field">外站用户名<input type="text" name="username" value="{{ fields.username }}" maxlength="100" autocomplete="off" required></label>
+        <label class="cs-field">外站密码<input type="password" name="externalPassword" autocomplete="new-password" placeholder="{% if fields.hasPassword %}已配置；留空保持不变{% else %}首次使用请填写{% endif %}"><span class="cs-help">更换网址或用户名后必须重新填写。</span></label>
+      </div>
+      <button class="rounded primary button" type="submit">保存连接配置</button>
+    </form>
+    <div class="cs-actions" style="margin-top:12px">
+      <form method="post" action="{{ settingsUrl }}"><input type="hidden" name="externalAction" value="test"><button class="rounded button" type="submit">测试已保存连接</button></form>
+      <form method="post" action="{{ settingsUrl }}"><input type="hidden" name="externalAction" value="forget"><button class="rounded button" type="submit">移除已保存登录信息</button></form>
+    </div>
+  </div>
+  <div class="cs-card"><h2>2. 先读取学员名单</h2><p class="cs-help">第一步只读取所选时段的提交列表和学员名称，不读取记录详情、题面或源码。名单完成后可自由勾选任意数量的学员，再进入第二步读取所选学员的数据。</p>
+    <form method="post" action="{{ settingsUrl }}" id="cs-external-import-form" style="margin-top:12px">
+      <input type="hidden" name="externalAction" value="discover">
+      <input type="hidden" name="identityModeConfigured" value="1">
+      <div class="cs-grid-3" style="margin-bottom:14px">
+        <label class="cs-field">时间选择<select name="mode" id="cs-external-time-mode"><option value="latest">自动选择最近提交时段</option><option value="custom">手动指定起止时间</option></select></label>
+        <label class="cs-field">自动时段长度（小时）<input type="number" name="hours" value="2" min="1" max="24"></label>
+        <label class="cs-field">开始时间（手动时填写）<input type="datetime-local" name="startAt"></label>
+        <label class="cs-field">结束时间（手动时填写）<input type="datetime-local" name="endAt"></label>
+        <label class="cs-field">时段记录上限<input type="number" name="maxRecords" value="500" min="20" max="2000"></label>
+        <label class="cs-field">最多读取列表页数<input type="number" name="maxPages" value="10" min="1" max="20"></label>
+        <div class="cs-field"><span>本站课程大纲（可多选）</span><div class="cs-syllabus-picks">{% for syllabus in syllabuses %}<label><input type="checkbox" name="syllabusIds" value="{{ syllabus._id }}">{{ syllabus.title }}{% if syllabus.domainId != domainId %}<small>共享</small>{% endif %}</label>{% else %}<span class="cs-help">暂无可用大纲</span>{% endfor %}</div><small>多组大纲会合并为参考词表；不会把外站题号匹配为本站题目。</small></div>
+      </div>
+      <label class="cs-check" style="margin:12px 0"><input type="checkbox" name="includeActivities" checked> 包含作业、比赛等活动（需要外站对应权限；取消后只读普通题库）</label>
+      <label class="cs-check" style="margin:12px 0"><input type="checkbox" name="anonymizeStudents" checked> 匿名显示学员（推荐；取消后保留外站公开显示名称，仍与本站账号隔离）</label>
+      <label class="cs-check" style="margin:12px 0"><input type="checkbox" name="includeRecentEvidence"> 当所选时段代码少于软目标时，继续回溯课堂开始前 30 天内的近期提交作为代码习惯佐证</label>
+      <p class="cs-help">必须手动勾选才会回溯。近期提交不计入本堂题数、提交数、完成数、知识点评分或能力图；读取仍受页数和请求安全上限限制。</p>
+      <p class="cs-help">若取消匿名，页面和报告会显示外站公开名称；以后主动勾选外部 AI 授权时，该名称也可能随证据发送给已配置的 AI 提供商。代码注释中的个人信息不会自动匿名，请先确认你有权用于测试。</p>
+      <p class="cs-help">第二步读取代码时沿用 <a href="{{ aiUrl }}">AI 配置页</a> 的采样规则：软目标 {{ sampleSettings.minCodeSamples }} 份，最大 {{ sampleSettings.maxCodeSamples }} 份，其中 {{ sampleSettings.fullCodeSamples }} 份以完整代码提供给模型，其余只发送修改处或关键结构。学员选择不设人数上限。</p>
+      <button class="rounded primary button" type="submit">读取学员名单（不读取源码）</button>
+    </form>
+  </div>
+  <div class="cs-card"><h2>3. 最近读取任务</h2><div class="cs-table-wrap" style="margin-top:12px"><table class="cs-table"><thead><tr><th>创建时间</th><th>阶段</th><th>身份显示</th><th>代码范围</th><th>本站大纲</th><th>状态</th><th>说明</th><th></th></tr></thead><tbody>
+    {% for item in imports %}<tr><td>{{ item.createdAt }}</td><td>{{ item.kindLabel }}</td><td>{{ item.identityLabel }}</td><td>{{ item.recentEvidenceLabel }}</td><td>{{ item.syllabusTitle or '未关联' }}</td><td>{{ item.state }}</td><td>{{ item.message }}</td><td><a class="rounded button small" href="{{ item.url }}">查看进度 / 结果</a></td></tr>{% else %}<tr><td colspan="8" class="cs-empty">还没有外部读取任务。</td></tr>{% endfor %}
+  </tbody></table></div></div>
+</div>
+{% endblock %}

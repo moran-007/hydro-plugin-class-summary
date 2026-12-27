@@ -1,0 +1,45 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "class_summary_styles.html" %}
+<div class="section cs-page">
+  <div class="cs-head"><div><h1>{{ student.name }}</h1><p class="cs-help">{{ session.title }} · {% if student.externalUid %}外站 UID {{ student.externalUid }}{% else %}UID {{ student.uid }}{% endif %}</p></div><a class="rounded button" href="{{ sessionUrl }}">返回课堂</a></div>
+  <div class="cs-actions" style="margin-bottom:16px"><a class="rounded primary button" href="{{ feedbackUrl }}">制作反馈卡 / 导出图片或 PDF</a><a class="rounded button" href="#knowledge-marks">知识点评分</a></div>
+  {% include "class_summary_knowledge_marks.html" %}
+  {% if session.externalSource %}<div class="cs-alert">{% if session.externalSource.anonymized == false %}外部名称保留测试数据：名称来自外站公开显示信息，内部编号已重建，{% else %}外部匿名测试数据，{% endif %}不属于本站同名或同号用户及题目；以下题目、评测和源码链接均指向原网站。查看源码需要外站登录权限。</div>{% endif %}
+  <div class="cs-grid-3" style="margin-bottom:16px">
+    <div class="cs-stat"><span>尝试 / 完成</span><strong>{{ analysis.facts.attempted }} / {{ analysis.facts.solved }}</strong></div>
+    <div class="cs-stat"><span>提交 / 首次通过</span><strong>{{ analysis.facts.submissions }} / {{ analysis.facts.firstTryAccepted }}</strong></div>
+    <div class="cs-stat"><span>提交跨度 / 活跃估算</span><strong>{{ analysis.facts.submissionSpanMinutes }} / {{ analysis.facts.activeTimeMinutes }} 分</strong></div>
+  </div>
+  <div class="cs-grid cs-student-overview">
+    <div class="cs-card"><h2>分活动统计</h2><div class="cs-table-wrap" style="margin-top:12px"><table class="cs-table"><thead><tr><th>活动</th><th>尝试</th><th>完成</th><th>提交</th></tr></thead><tbody>{% for item in analysis.activities %}<tr><td>{{ item.label }}</td><td>{{ item.attempted }}</td><td>{{ item.solved }}</td><td>{{ item.submissions }}</td></tr>{% endfor %}</tbody></table></div></div>
+    <div class="cs-card"><h2>教师课堂点评</h2><form method="post" action="{{ observationUrl }}" class="cs-observation-form" style="margin-top:12px"><div class="cs-observation-inline cs-observation-inline--detail">
+      <label class="cs-compact-choice"><span>专注情况</span><select name="focus"><option value="">未选择</option><option value="excellent" {% if observation.focus == 'excellent' %}selected{% endif %}>很好</option><option value="normal" {% if observation.focus == 'normal' %}selected{% endif %}>正常</option><option value="average" {% if observation.focus == 'average' %}selected{% endif %}>一般</option><option value="needs_reminder" {% if observation.focus == 'needs_reminder' %}selected{% endif %}>需提醒</option></select></label>
+      <label class="cs-compact-choice"><span>独立完成</span><select name="independence"><option value="">未选择</option><option value="strong" {% if observation.independence == 'strong' %}selected{% endif %}>较强</option><option value="normal" {% if observation.independence == 'normal' %}selected{% endif %}>一般</option><option value="some_hints" {% if observation.independence == 'some_hints' %}selected{% endif %}>少量提示</option><option value="many_hints" {% if observation.independence == 'many_hints' %}selected{% endif %}>较多提示</option></select></label>
+      <label class="cs-compact-choice"><span>调试表现</span><select name="debugging"><option value="">未选择</option><option value="independent" {% if observation.debugging == 'independent' %}selected{% endif %}>独立排错</option><option value="some_hints" {% if observation.debugging == 'some_hints' %}selected{% endif %}>少量提示</option><option value="many_hints" {% if observation.debugging == 'many_hints' %}selected{% endif %}>较多帮助</option></select></label>
+      <label class="cs-compact-choice"><span>课堂参与</span><select name="participation"><option value="">未选择</option><option value="active" {% if observation.participation == 'active' %}selected{% endif %}>积极</option><option value="normal" {% if observation.participation == 'normal' %}selected{% endif %}>正常</option><option value="limited" {% if observation.participation == 'limited' %}selected{% endif %}>较少</option></select></label>
+      <label class="cs-compact-choice cs-note-field"><span>补充信息</span><textarea class="cs-observation-note" name="note" rows="2" maxlength="500">{{ observation.note }}</textarea></label>
+      <button class="rounded primary button small" type="submit">保存</button>
+    </div></form></div>
+  </div>
+  <div class="cs-card"><h2>题目学习轨迹</h2><p class="cs-help">这里的时长是观察到的提交跨度，不等于真实读题或做题时间。</p><div class="cs-table-wrap" style="margin-top:12px"><table class="cs-table"><thead><tr><th>题目</th><th>活动</th><th>过程</th><th>结果</th><th>提交跨度</th></tr></thead><tbody>{% for item in analysis.problemTraces %}<tr><td><a href="{{ item.problemUrl }}" target="_blank" rel="noopener noreferrer">{{ item.problemTitle }}</a></td><td>{{ item.label }}</td><td class="cs-code">{{ item.statusSequenceText }}</td><td>{% if item.solved %}<span class="cs-badge cs-badge--ok">完成</span>{% else %}<span class="cs-badge cs-badge--warn">未完成</span>{% endif %}</td><td>{{ item.submissionSpanMinutes }} 分钟</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="cs-card"><h2>提交时间线</h2><div class="cs-table-wrap" style="margin-top:12px"><table class="cs-table"><thead><tr><th>时间</th><th>活动</th><th>题目</th><th>状态</th><th>分数</th></tr></thead><tbody>{% for item in analysis.timeline %}<tr><td>{{ item.atText }}</td><td>{{ item.label }}</td><td><a href="{{ item.problemUrl }}" target="_blank" rel="noopener noreferrer">{{ item.problemTitle }}</a></td><td>{% if item.sourceUrl %}<a href="{{ item.sourceUrl }}" target="_blank" rel="noopener noreferrer">{{ item.statusText }} · 查看外站记录</a>{% else %}{{ item.statusText }}{% endif %}</td><td>{{ item.score }}</td></tr>{% endfor %}</tbody></table></div></div>
+  {% if reports.length %}<div class="cs-card"><h2>已生成总结（历史保留）</h2>
+    {% for report in reports %}<div id="report-{{ report._id }}" class="cs-report-item">
+      <div class="cs-row"><strong>模板 v{{ report.profileVersion }}</strong><span class="cs-badge {% if report.mode == 'ai' %}cs-badge--ok{% endif %}">{% if report.mode == 'ai' %}AI 生成{% elif report.mode == 'local-fallback' %}本地降级{% else %}本地生成{% endif %}</span></div>
+      {% if report.aiError %}<p class="cs-alert" style="margin-top:8px">AI 未使用：{{ report.aiError }}</p>{% endif %}
+      {% if report.evidenceWarning %}<p class="cs-alert" style="margin-top:8px">证据提示：{{ report.evidenceWarning }}</p>{% endif %}
+      {% if report.codeEvidence.length %}<div class="cs-help" style="margin-top:8px"><strong>代码依据：</strong><ul>
+        {% for evidence in report.codeEvidence %}<li>
+          <span class="cs-badge">{% if evidence.evidenceScope == 'recent-history' %}近期历史佐证{% else %}本堂代码{% endif %}</span>
+          {% if evidence.problemUrl %}<a href="{{ evidence.problemUrl }}" target="_blank" rel="noopener noreferrer">{{ evidence.problemTitle }}</a>{% else %}{{ evidence.problemTitle }}{% endif %}
+          · 记录 {{ evidence.rid }}{% if evidence.submittedAtText %} · {{ evidence.submittedAtText }}{% endif %}{% if evidence.statusText %} · {{ evidence.statusText }}{% endif %}{% if evidence.lang %} · {{ evidence.lang }}{% endif %}{% if evidence.selectionReason %} · {{ evidence.selectionReason }}{% endif %}
+          {% if evidence.sourceUrl %} · <a href="{{ evidence.sourceUrl }}" target="_blank" rel="noopener noreferrer">查看提交源码</a>{% endif %}
+        </li>{% endfor %}
+      </ul></div>{% endif %}
+      {% if report.problemEvidence.length %}<p class="cs-help" style="margin-top:6px"><strong>本次题目与知识点依据：</strong>{% for evidence in report.problemEvidence %}<a href="{{ evidence.sourceUrl }}" target="_blank" rel="noopener noreferrer">{{ evidence.title }}</a>{% if evidence.tags.length %}（{{ evidence.tags | join('、') }}）{% endif %}{% if not loop.last %}；{% endif %}{% endfor %}</p>{% endif %}
+      <ol class="cs-report" style="margin-top:8px">{% for point in report.displayPointSegments %}<li>{% for segment in point %}{% if segment.href %}<a href="{{ segment.href }}" target="_blank" rel="noopener noreferrer">{{ segment.text }}</a>{% else %}{{ segment.text }}{% endif %}{% endfor %}</li>{% endfor %}</ol>
+    </div>{% endfor %}
+  </div>{% endif %}
+</div>
+{% endblock %}
